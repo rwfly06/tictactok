@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Toe — Power Hide Edition</title>
+<style>
+  :root {
+    --bg: #0f1226;
+    --panel: #1b1f3d;
+    --cell: #262b52;
+    --cell-hover: #333a6e;
+    --accent-x: #ff4d6d;
+    --accent-o: #4dd0ff;
+    --text: #eef0ff;
+    --muted: #9aa0c7;
+    --gold: #ffd166;
+    --font: 'Segoe UI', system-ui, sans-serif;
+  }
+
+  /* ===== TEMA ===== */
+  body[data-theme="neon"] {
+    --bg: #0a0a12; --panel: #14142b; --cell: #1d1d3f; --cell-hover: #2b2b5e;
+    --accent-x: #ff2ec4; --accent-o: #2effd5; --text: #f5f5ff; --muted: #8a8ab8; --gold: #ffe94d;
+  }
+  body[data-theme="retro"] {
+    --bg: #2b2118; --panel: #3d3025; --cell: #4f4033; --cell-hover: #63523f;
+    --accent-x: #ff8c42; --accent-o: #a8dadc; --text: #fdf6e3; --muted: #bfa88a; --gold: #f4d35e;
+  }
+  body[data-theme="hutan"] {
+    --bg: #10261b; --panel: #1a3a29; --cell: #24503a; --cell-hover: #2f6a4c;
+    --accent-x: #ff9f68; --accent-o: #9be564; --text: #eafff0; --muted: #8fbfa4; --gold: #ffe066;
+  }
+  body[data-theme="permen"] {
+    --bg: #ffe4ef; --panel: #ffd0e2; --cell: #ffffff; --cell-hover: #ffeef5;
+    --accent-x: #ff5c8a; --accent-o: #7c5cff; --text: #5c2340; --muted: #b0798f; --gold: #ff9f1c;
+  }
+  body[data-theme="cyber"] {
+    --bg: #050a0e; --panel: #0d1b24; --cell: #14293a; --cell-hover: #1d3d55;
+    --accent-x: #ff3860; --accent-o: #00e5ff; --text: #d9faff; --muted: #6b93a8; --gold: #ffee58;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 20px 12px 40px;
+    transition: background .4s, color .4s;
+  }
+
+  h1 { font-size: 1.6rem; letter-spacing: 1px; text-align: center; }
+  h1 .hide { color: var(--gold); }
+  .subtitle { color: var(--muted); font-size: .85rem; margin-bottom: 14px; text-align: center; }
+
+  /* Tema selector */
+  .themes { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; justify-content: center; }
+  .themes button {
+    border: 2px solid transparent; border-radius: 20px; padding: 6px 14px;
+    cursor: pointer; font-weight: 600; font-size: .8rem;
+    background: var(--panel); color: var(--text); transition: transform .15s;
+  }
+  .themes button:hover { transform: scale(1.07); }
+  .themes button.active { border-color: var(--gold); }
+
+  .arena {
+    display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; justify-content: center;
+  }
+
+  /* Panel pemain */
+  .player-panel {
+    background: var(--panel); border-radius: 14px; padding: 14px; width: 170px;
+    display: flex; flex-direction: column; gap: 8px;
+    transition: box-shadow .3s, background .4s;
+  }
+  .player-panel.turn { box-shadow: 0 0 0 2px var(--gold), 0 0 18px rgba(255, 209, 102, .35); }
+  .player-panel h2 { font-size: 1.05rem; display: flex; align-items: center; gap: 6px; }
+  .player-panel.px h2 { color: var(--accent-x); }
+  .player-panel.po h2 { color: var(--accent-o); }
+  .score { font-size: .85rem; color: var(--muted); }
+  .streak { font-size: .75rem; color: var(--gold); min-height: 1em; }
+
+  .power-label { font-size: .72rem; color: var(--muted); display: flex; justify-content: space-between; }
+  .power-bar {
+    height: 14px; background: rgba(0,0,0,.35); border-radius: 8px; overflow: hidden;
+  }
+  .power-fill {
+    height: 100%; width: 0%; border-radius: 8px;
+    background: linear-gradient(90deg, var(--gold), #ff8c42);
+    transition: width .45s ease;
+  }
+  .power-fill.full { animation: pulse .6s infinite alternate; }
+  @keyframes pulse { from { filter: brightness(1); } to { filter: brightness(1.6); } }
+  .charge-info { font-size: .68rem; color: var(--muted); }
+
+  /* Papan */
+  .board-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .status {
+    background: var(--panel); border-radius: 10px; padding: 8px 18px;
+    font-weight: 600; font-size: .95rem; min-height: 38px;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    max-width: 320px;
+  }
+  .status.power-msg { color: var(--gold); }
+
+  .board {
+    display: grid; grid-template-columns: repeat(3, 92px); grid-template-rows: repeat(3, 92px);
+    gap: 8px;
+  }
+  .cell {
+    background: var(--cell); border: none; border-radius: 12px;
+    font-size: 2.6rem; font-weight: 800; cursor: pointer;
+    color: var(--text); transition: background .15s, transform .1s;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font);
+  }
+  .cell:hover:not(:disabled) { background: var(--cell-hover); transform: scale(1.04); }
+  .cell:disabled { cursor: default; }
+  .cell.mx { color: var(--accent-x); }
+  .cell.mo { color: var(--accent-o); }
+  .cell.win { box-shadow: 0 0 0 3px var(--gold) inset; }
+  .cell.vanish { animation: vanish .7s forwards; }
+  @keyframes vanish {
+    0% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.3) rotate(15deg); opacity: .7; filter: blur(1px); }
+    100% { transform: scale(0) rotate(90deg); opacity: 0; }
+  }
+
+  .controls { display: flex; gap: 10px; }
+  .controls button {
+    background: var(--panel); color: var(--text); border: 1px solid var(--muted);
+    border-radius: 10px; padding: 8px 16px; cursor: pointer; font-weight: 600;
+    transition: transform .15s;
+  }
+  .controls button:hover { transform: scale(1.05); border-color: var(--gold); }
+
+  .log {
+    margin-top: 16px; background: var(--panel); border-radius: 12px;
+    padding: 10px 14px; width: min(560px, 95vw); max-height: 130px; overflow-y: auto;
+    font-size: .78rem; color: var(--muted); line-height: 1.5;
+  }
+  .log b { color: var(--gold); }
+
+  /* Overlay power */
+  .power-overlay {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(0,0,0,.55); z-index: 10; pointer-events: none;
+  }
+  .power-overlay.show { display: flex; }
+  .power-overlay span {
+    font-size: 2.2rem; font-weight: 900; color: var(--gold);
+    text-shadow: 0 0 24px var(--gold);
+    animation: zoomIn .8s ease;
+  }
+  @keyframes zoomIn {
+    0% { transform: scale(.2); opacity: 0; }
+    60% { transform: scale(1.15); opacity: 1; }
+    100% { transform: scale(1); }
+  }
+
+  @media (max-width: 640px) {
+    .arena { flex-direction: column; align-items: center; }
+    .player-panel { width: min(300px, 92vw); }
+    .board { grid-template-columns: repeat(3, 80px); grid-template-rows: repeat(3, 80px); }
+  }
+</style>
+</head>
+<body data-theme="neon">
+
+<h1>TIC TAC TOE <span class="hide">⚡ POWER HIDE</span></h1>
+<p class="subtitle">Isi power bar → tanda lawan otomatis dihilangkan! Yang kalah beruntun mengisi power lebih cepat.</p>
+
+<div class="themes" id="themes">
+  <button data-theme="neon">🌌 Neon</button>
+  <button data-theme="retro">📼 Retro</button>
+  <button data-theme="hutan">🌿 Hutan</button>
+  <button data-theme="permen">🍬 Permen</button>
+  <button data-theme="cyber">🤖 Cyber</button>
+</div>
+
+<div class="arena">
+  <div class="player-panel px" id="panelX">
+    <h2>❌ Pemain X</h2>
+    <div class="score">Menang: <span id="scoreX">0</span></div>
+    <div class="streak" id="streakX"></div>
+    <div class="power-label"><span>Power Hide</span><span id="powerTextX">0%</span></div>
+    <div class="power-bar"><div class="power-fill" id="powerX"></div></div>
+    <div class="charge-info" id="chargeX">Charge: x1</div>
+  </div>
+
+  <div class="board-wrap">
+    <div class="status" id="status">Giliran: Pemain X</div>
+    <div class="board" id="board"></div>
+    <div class="controls">
+      <button id="btnNext">Ronde Baru ▶</button>
+      <button id="btnReset">Reset Total ↺</button>
+    </div>
+  </div>
+
+  <div class="player-panel po" id="panelO">
+    <h2>⭕ Pemain O</h2>
+    <div class="score">Menang: <span id="scoreO">0</span></div>
+    <div class="streak" id="streakO"></div>
+    <div class="power-label"><span>Power Hide</span><span id="powerTextO">0%</span></div>
+    <div class="power-bar"><div class="power-fill" id="powerO"></div></div>
+    <div class="charge-info" id="chargeO">Charge: x1</div>
+  </div>
+</div>
+
+<div class="log" id="log"><b>ℹ Aturan:</b> Setiap langkah mengisi power (+15). Kalah ronde = bonus power. Kalah beruntun = pengisian makin cepat (x1.5, x2, x2.5...). Saat power 100%, tanda lawan langsung dieliminasi otomatis!</div>
+
+<div class="power-overlay" id="overlay"><span id="overlayText">⚡ POWER HIDE! ⚡</span></div>
+
+<script>
+(() => {
+  const WIN_LINES = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+  const MOVE_CHARGE = 15;   // power per langkah
+  const LOSE_BONUS  = 25;   // bonus power saat kalah ronde
+  const MAX_POWER   = 100;
+
+  let board = Array(9).fill(null);
+  let current = 'X';
+  let roundOver = false;
+  let busy = false; // saat animasi power berjalan
+
+  const state = {
+    X: { power: 0, score: 0, loseStreak: 0 },
+    O: { power: 0, score: 0, loseStreak: 0 }
+  };
+
+  const el = {
+    board: document.getElementById('board'),
+    status: document.getElementById('status'),
+    log: document.getElementById('log'),
+    overlay: document.getElementById('overlay'),
+    overlayText: document.getElementById('overlayText'),
+    panels: { X: document.getElementById('panelX'), O: document.getElementById('panelO') },
+    power:  { X: document.getElementById('powerX'), O: document.getElementById('powerO') },
+    powerText: { X: document.getElementById('powerTextX'), O: document.getElementById('powerTextO') },
+    score:  { X: document.getElementById('scoreX'), O: document.getElementById('scoreO') },
+    streak: { X: document.getElementById('streakX'), O: document.getElementById('streakO') },
+    charge: { X: document.getElementById('chargeX'), O: document.getElementById('chargeO') },
+  };
+
+  // Buat sel papan
+  const cells = [];
+  for (let i = 0; i < 9; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'cell';
+    btn.addEventListener('click', () => handleMove(i));
+    el.board.appendChild(btn);
+    cells.push(btn);
+  }
+
+  // Tema
+  document.getElementById('themes').addEventListener('click', e => {
+    const t = e.target.closest('button')?.dataset.theme;
+    if (!t) return;
+    document.body.dataset.theme = t;
+    document.querySelectorAll('#themes button').forEach(b =>
+      b.classList.toggle('active', b.dataset.theme === t));
+  });
+  document.querySelector('#themes button[data-theme="neon"]').classList.add('active');
+
+  function chargeMultiplier(p) {
+    return 1 + state[p].loseStreak * 0.5; // kalah beruntun → isi lebih cepat
+  }
+
+  function addPower(p, amount) {
+    state[p].power = Math.min(MAX_POWER, state[p].power + Math.round(amount * chargeMultiplier(p)));
+  }
+
+  function logMsg(msg) {
+    const div = document.createElement('div');
+    div.innerHTML = msg;
+    el.log.prepend(div);
+  }
+
+  function render() {
+    board.forEach((v, i) => {
+      const c = cells[i];
+      c.textContent = v ?? '';
+      c.classList.toggle('mx', v === 'X');
+      c.classList.toggle('mo', v === 'O');
+      c.disabled = roundOver || busy || v !== null;
+    });
+    for (const p of ['X', 'O']) {
+      const s = state[p];
+      el.power[p].style.width = s.power + '%';
+      el.power[p].classList.toggle('full', s.power >= MAX_POWER);
+      el.powerText[p].textContent = s.power + '%';
+      el.score[p].textContent = s.score;
+      el.streak[p].textContent = s.loseStreak > 0 ? `🔥 Kalah beruntun: ${s.loseStreak}` : '';
+      el.charge[p].textContent = `Charge: x${chargeMultiplier(p).toFixed(1)}`;
+      el.panels[p].classList.toggle('turn', !roundOver && current === p && !busy);
+    }
+  }
+
+  function setStatus(msg, isPower = false) {
+    el.status.textContent = msg;
+    el.status.classList.toggle('power-msg', isPower);
+  }
+
+  function checkWin(b) {
+    for (const line of WIN_LINES) {
+      const [a, c, d] = line;
+      if (b[a] && b[a] === b[c] && b[a] === b[d]) return { winner: b[a], line };
+    }
+    return null;
+  }
+
+  async function handleMove(i) {
+    if (roundOver || busy || board[i]) return;
+    board[i] = current;
+    addPower(current, MOVE_CHARGE);
+    render();
+
+    const result = checkWin(board);
+    if (result) return endRound(result);
+    if (board.every(v => v)) return endRound(null); // seri
+
+    // Cek power hide otomatis
+    if (state[current].power >= MAX_POWER) {
+      await triggerPowerHide(current);
+      const after = checkWin(board);
+      if (after) return endRound(after);
+    }
+
+    current = current === 'X' ? 'O' : 'X';
+    setStatus(`Giliran: Pemain ${current}`);
+    render();
+  }
+
+  function triggerPowerHide(p) {
+    return new Promise(resolve => {
+      const enemy = p === 'X' ? 'O' : 'X';
+      const targets = board.map((v, i) => v === enemy ? i : -1).filter(i => i >= 0);
+      state[p].power = 0;
+
+      if (targets.length === 0) {
+        logMsg(`⚡ <b>Power Hide ${p}</b> aktif tapi tidak ada tanda ${enemy} untuk dihapus. Power hangus!`);
+        render();
+        return resolve();
+      }
+
+      busy = true;
+      const target = targets[Math.floor(Math.random() * targets.length)];
+      el.overlayText.textContent = `⚡ POWER HIDE ${p}! ⚡`;
+      el.overlay.classList.add('show');
+      setStatus(`⚡ Power Hide ${p} aktif! Tanda ${enemy} dieliminasi!`, true);
+      render();
+
+      setTimeout(() => {
+        el.overlay.classList.remove('show');
+        cells[target].classList.add('vanish');
+        setTimeout(() => {
+          board[target] = null;
+          cells[target].classList.remove('vanish');
+          logMsg(`⚡ <b>Power Hide!</b> ${p} mengeliminasi tanda ${enemy} di kotak ${target + 1}.`);
+          busy = false;
+          render();
+          resolve();
+        }, 700);
+      }, 900);
+    });
+  }
+
+  function endRound(result) {
+    roundOver = true;
+    if (result) {
+      const { winner, line } = result;
+      const loser = winner === 'X' ? 'O' : 'X';
+      line.forEach(i => cells[i].classList.add('win'));
+      state[winner].score++;
+      state[winner].loseStreak = 0;
+      state[loser].loseStreak++;
+      addPower(loser, LOSE_BONUS); // bonus power buat yang kalah (dikali streak)
+      setStatus(`🏆 Pemain ${winner} menang ronde ini!`);
+      logMsg(`🏆 <b>${winner} menang!</b> ${loser} dapat bonus power +${Math.round(LOSE_BONUS * chargeMultiplier(loser))} (kalah beruntun ${state[loser].loseStreak}).`);
+    } else {
+      setStatus('🤝 Seri! Tidak ada pemenang.');
+      logMsg('🤝 Ronde berakhir <b>seri</b>.');
+    }
+    render();
+  }
+
+  function newRound() {
+    board = Array(9).fill(null);
+    roundOver = false;
+    busy = false;
+    cells.forEach(c => c.classList.remove('win', 'vanish'));
+    current = 'X';
+    setStatus('Giliran: Pemain X');
+    render();
+  }
+
+  document.getElementById('btnNext').addEventListener('click', newRound);
+  document.getElementById('btnReset').addEventListener('click', () => {
+    for (const p of ['X', 'O']) { state[p].power = 0; state[p].score = 0; state[p].loseStreak = 0; }
+    logMsg('↺ <b>Reset total</b> — skor & power dikosongkan.');
+    newRound();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
